@@ -308,6 +308,43 @@ for dotfile in "${dotfiles_files[@]}" "${dotfiles_dirs[@]}"; do
 done
 
 # ------------------------------------------------------------------------------
+# MISE TOOLS
+# ------------------------------------------------------------------------------
+# Report only, never upgrade: updates within the pinned range (e.g. node 24.x
+# security patches) are warnings, newer releases outside it are just info as
+# they're meant to be bumped deliberately.
+# ------------------------------------------------------------------------------
+
+heading "mise tools"
+
+mise_dir="$HOME/dev/personal"
+
+if ! command -v mise &>/dev/null; then
+  fail "mise not installed"
+elif ! mise_outdated=$(mise -C "$mise_dir" outdated --json 2>/dev/null) ||
+  ! mise_bumps=$(mise -C "$mise_dir" outdated --bump --json 2>/dev/null); then
+  warn "Could not check mise tools for updates (offline?)"
+else
+  ok "mise $(mise --version | awk '{print $1}') installed"
+
+  outdated=$(jq -r '.[] | "\(.name) \(.current) → \(.latest)"' <<<"$mise_outdated")
+  bumps=$(jq -r '.[] | select(.bump != null and .bump != .requested)
+    | "\(.name) \(.requested) → \(.bump) released — review it, then: mise -C ~/dev/personal upgrade --bump \(.name)"' <<<"$mise_bumps")
+
+  if [[ -z "$outdated" ]]; then
+    ok "All mise tools up to date within their pinned versions"
+  else
+    while IFS= read -r tool; do
+      warn "$tool available — run: mise -C ~/dev/personal upgrade"
+    done <<<"$outdated"
+  fi
+
+  while IFS= read -r tool; do
+    [[ -n "$tool" ]] && info "$tool"
+  done <<<"$bumps"
+fi
+
+# ------------------------------------------------------------------------------
 
 heading "VSCode"
 

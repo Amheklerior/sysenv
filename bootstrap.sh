@@ -461,6 +461,8 @@ DOTFILES_FILES=(
   ".zshrc"
   ".config/starship.toml"
   "dev/personal/.markdownlintrc"
+  "dev/personal/.prettierrc"
+  "dev/personal/mise.toml"
 )
 
 # these are the dirs that will be symlinked as is with stow, so check these

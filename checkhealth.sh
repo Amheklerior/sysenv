@@ -284,6 +284,8 @@ dotfiles_files=(
   ".zshrc"
   ".config/starship.toml"
   "dev/personal/.markdownlintrc"
+  "dev/personal/.prettierrc"
+  "dev/personal/mise.toml"
 )
 
 dotfiles_dirs=(

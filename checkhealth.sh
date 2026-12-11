@@ -345,6 +345,32 @@ else
 fi
 
 # ------------------------------------------------------------------------------
+# USER TOOLS DIRS
+# ------------------------------------------------------------------------------
+# The dirs where my own CLI tools get linked must exist and be on path/fpath
+# (see USER TOOLS in .zshenv).
+# ------------------------------------------------------------------------------
+
+heading "User tools dirs"
+
+user_bin_dir="$HOME/.local/bin"
+user_comp_dir="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions"
+
+for dir in "$user_bin_dir" "$user_comp_dir"; do
+  if [[ -d "$dir" ]]; then
+    ok "$dir exists"
+  else
+    fail "$dir not found (run bootstrap.sh)"
+  fi
+done
+
+if [[ ":$PATH:" == *":$user_bin_dir:"* ]]; then
+  ok "$user_bin_dir is on PATH"
+else
+  fail "$user_bin_dir is not on PATH (see USER TOOLS in .zshenv)"
+fi
+
+# ------------------------------------------------------------------------------
 
 heading "VSCode"
 

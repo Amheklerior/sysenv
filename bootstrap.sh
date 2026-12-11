@@ -375,6 +375,19 @@ fi
 success "Docker set up."
 
 # ------------------------------------------------------------------------------
+# USER TOOLS DIRS
+# ------------------------------------------------------------------------------
+# Creates the dirs where my own CLI tools get linked: commands into ~/.local/bin
+# and zsh completions into ~/.local/share/zsh/site-functions. Both are added to
+# path/fpath in .zshenv.
+# ------------------------------------------------------------------------------
+
+mkdir -p "$HOME/.local/bin"
+mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions"
+
+success "User tools dirs ready."
+
+# ------------------------------------------------------------------------------
 # SETUP SHELL
 # ------------------------------------------------------------------------------
 # Configures Zsh (Homebrew-managed) as the default shell, and updates the

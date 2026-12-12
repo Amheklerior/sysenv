@@ -150,15 +150,8 @@ if ((!SKIP_THIRD_PARTY_APPS_PREFS)); then
     trace "HiddenBar preferences have been applied." ||
     error "Failed to apply HiddenBar preferences."
 
-  # clear the system from pre-existing VSCode prefs
-  VSCODE_PREFS_PATH="$HOME/Library/Application Support/Code/User"
-  mkdir -p "$VSCODE_PREFS_PATH"
-  [[ -e "$VSCODE_PREFS_PATH/snippets" ]] && rm -rf "$VSCODE_PREFS_PATH/snippets" && warn "removed $VSCODE_PREFS_PATH/snippets/"
-  [[ -e "$VSCODE_PREFS_PATH/keybindings.json" ]] && rm "$VSCODE_PREFS_PATH/keybindings.json" && warn "Removed $VSCODE_PREFS_PATH/keybindings.json"
-  [[ -e "$VSCODE_PREFS_PATH/settings.json" ]] && rm "$VSCODE_PREFS_PATH/settings.json" && warn "Removed $VSCODE_PREFS_PATH/settings.json"
-
-  # setup VSCode prefs
-  stow -d "$PREFS_DIR/apps" -t "$VSCODE_PREFS_PATH" vscode &&
+  # setup VSCode prefs (merges repo settings into the live settings.json)
+  bash "$PREFS_DIR/apps/vscode/vscode-settings.sh" &&
     trace "VSCode preferences have been applied." ||
     error "Failed to apply VSCode preferences."
 

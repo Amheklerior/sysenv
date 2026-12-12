@@ -374,16 +374,29 @@ fi
 
 heading "VSCode"
 
-vscode_prefs="$HOME/Library/Application Support/Code/User"
-for vscode_item in "settings.json" "keybindings.json" "snippets"; do
-  if [[ -L "$vscode_prefs/$vscode_item" ]]; then
-    ok "${BLUE}$vscode_item${RESET} ${PURPLE}→ $(readlink "$vscode_prefs/$vscode_item")${RESET}"
-  elif [[ -e "$vscode_prefs/$vscode_item" ]]; then
-    fail "${BLUE}$vscode_item${RESET} exists but is not a symlink"
-  else
-    fail "${BLUE}$vscode_item${RESET} not found"
-  fi
-done
+vscode_repo_settings="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/prefs/apps/vscode/settings.json"
+vscode_live_settings="$HOME/Library/Application Support/Code/User/settings.json"
+
+# VS Code settings are JSONC: strip full-line `//` comments and trailing commas for jq
+vscode_to_json() {
+  grep -v '^[[:space:]]*//' "$1" | perl -0777 -pe 's/,(\s*[}\]])/$1/g'
+}
+
+if [[ -L "$vscode_live_settings" ]]; then
+  fail "${BLUE}settings.json${RESET} is still a symlink (remove it and run load-prefs.sh)"
+elif [[ ! -f "$vscode_live_settings" ]]; then
+  fail "${BLUE}settings.json${RESET} not found (run load-prefs.sh)"
+elif ! vscode_unapplied="$(jq -rn \
+  --slurpfile live <(vscode_to_json "$vscode_live_settings") \
+  --slurpfile repo <(vscode_to_json "$vscode_repo_settings") \
+  '($live[0] // {}) as $l | $repo[0] as $r | ($l * $r) as $m
+    | $r | keys[] | select($m[.] != $l[.])' 2>/dev/null)"; then
+  fail "${BLUE}settings.json${RESET} could not be parsed"
+elif [[ -z "$vscode_unapplied" ]]; then
+  ok "${BLUE}settings.json${RESET} has all repo settings applied"
+else
+  warn "${BLUE}settings.json${RESET} differs from repo on: ${PURPLE}$(echo "$vscode_unapplied" | paste -sd ',' - | sed 's/,/, /g')${RESET} (run load-prefs.sh)"
+fi
 
 # ------------------------------------------------------------------------------
 # TOUCH ID FOR SUDO

@@ -9,8 +9,8 @@ A single-command bootstrap for a complete macOS development environment.
 ## Overview
 
 This is my central hub for managing a full macOS development setup. It ties together dotfiles, shell configuration,
-packages, SSH and GPG keys, and system and app preferences into a single, automated, and idempotent workflow built on
-top of modular git submodules.
+packages, GPG keys, SSH configuration, and system and app preferences into a single, automated, and idempotent workflow
+built on top of modular git submodules.
 
 ## Quick Start
 
@@ -18,8 +18,13 @@ top of modular git submodules.
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Amheklerior/sysenv/main/bootstrap.sh)"
 ```
 
-The [`bootstrap`](./bootstrap.sh) script installs Homebrew, imports my GPG and SSH keys, installs all packages and
-applications from the Brewfile, and symlinks my dotfiles.
+The [`bootstrap`](./bootstrap.sh) script installs Homebrew, imports my GPG keys, wires SSH to the 1Password agent,
+installs all packages and applications from the Brewfile, and symlinks my dotfiles.
+
+> [!NOTE]
+>
+> SSH private keys live only in 1Password. Bootstrap pauses once, asking to sign in to 1Password and enable its SSH
+> agent (Settings → Developer → "Use the SSH agent").
 
 Additionally, you can run the [`load-prefs`](./load-prefs.sh) script to set up system settings as well as some apps
 settings. It accepts flags to determine which prefs should be applied, run `load-prefs` with the `-h` or `--help` flag
@@ -36,7 +41,7 @@ sysenv/
 ├── dotfiles/           # my dotfiles (shell, git, nvim, and terminal configs)
 ├── packages/           # my Homebrew Brewfile — CLI tools, apps, and VS Code extensions
 ├── gpg/                # encrypted GPG keys and import automation script
-├── ssh/                # encrypted SSH keys and setup automation script
+├── ssh/                # SSH config and public keys (private keys live in 1Password)
 │
 ├── setup-checklist.md  # full step-by-step checklist to setup a new machine exactly as I want
 ├── load-prefs.sh       # applies macOS system and app preferences (run with --help flag for more detail)

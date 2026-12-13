@@ -158,14 +158,13 @@ fi
 # ------------------------------------------------------------------------------
 # Installs the required CLI tools via Homebrew.
 #   - gh:         the official GitHub CLI, used for authentication and repo cloning.
-#   - gnupg:      GNU Privacy Guard, used for GPG key management.
 #   - stow:       symlink farm manager, used to link dotfiles into $HOME.
 #   - 1password:  password manager, holding the SSH keys and acting as SSH agent.
 #   - 1password-cli: the `op` CLI to interact with 1Password.
 # ------------------------------------------------------------------------------
 
 trace "Installing script dependencies..."
-brew install gh gnupg stow
+brew install gh stow
 brew install --cask 1password 1password-cli
 
 # ------------------------------------------------------------------------------
@@ -240,19 +239,6 @@ else
 
   success "Repository ready."
 fi
-
-# ------------------------------------------------------------------------------
-# GPG KEYS SETUP
-# ------------------------------------------------------------------------------
-
-log "Setting up GPG keys..."
-trace "You'll be prompted for the GPG encryption passphrase..."
-
-bash "$TARGET_DIR/gpg/setup.sh" || {
-  error "GPG setup failed."
-  exit 1
-}
-success "GPG keys configured."
 
 # ------------------------------------------------------------------------------
 # SSH SETUP
@@ -599,7 +585,7 @@ fi
 # ------------------------------------------------------------------------------
 
 log "Setting up work environment..."
-trace "You'll be prompted for the GPG encryption passphrase..."
+trace "You'll be prompted to log in to the company npm registry..."
 
 bash "$TARGET_DIR/work/setup.sh" || {
   error "Work environment setup failed."

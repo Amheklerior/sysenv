@@ -186,30 +186,6 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# GPG
-# ------------------------------------------------------------------------------
-
-heading "GPG"
-
-if ! command -v gpg &>/dev/null; then
-  fail "gpg not installed"
-else
-  ok "gpg $(gpg --version | head -1 | awk '{print $3}') installed"
-
-  if gpg --list-secret-keys "amheklerior" 2>/dev/null | grep -q "amheklerior"; then
-    ok "Secret key for 'amheklerior' found"
-  else
-    fail "No secret key found for 'amheklerior'"
-  fi
-
-  if gpg --list-keys "amheklerior" 2>/dev/null | grep -q "amheklerior"; then
-    ok "Public key for 'amheklerior' found"
-  else
-    fail "No public key found for 'amheklerior'"
-  fi
-fi
-
-# ------------------------------------------------------------------------------
 # SSH
 # ------------------------------------------------------------------------------
 

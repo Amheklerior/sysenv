@@ -1,7 +1,3 @@
-[submodule "gpg"]
-  path = gpg
-  url = git@github.com:Amheklerior/gpg.git
-  branch = main
 [submodule "ssh"]
   path = ssh
   url = git@github.com:Amheklerior/ssh.git

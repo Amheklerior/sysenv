@@ -290,6 +290,13 @@ done
 trace "1Password SSH agent is serving the following keys:"
 SSH_AUTH_SOCK="$OP_AGENT_SOCK_LINK" ssh-add -l
 
+# trust GitHub's official SSH host keys, fetched over authenticated HTTPS, so
+# the first SSH connection doesn't ask to confirm an unknown host key
+if ! ssh-keygen -F github.com &>/dev/null; then
+  gh api meta --jq '.ssh_keys[]' | sed 's/^/github.com /' >>"$HOME/.ssh/known_hosts"
+  trace "Added GitHub's SSH host keys to ~/.ssh/known_hosts"
+fi
+
 # check ssh access
 trace "Checking GitHub SSH access (approve the 1Password prompt)..."
 gh_auth_output=$(ssh -T git@github.com 2>&1 || true)

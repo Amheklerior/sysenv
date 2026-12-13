@@ -1,9 +1,15 @@
 # Setup Checklist
 
+<!-- Intentional h4 (editorial choice): skip MD001 for this heading only. -->
+<!-- markdownlint-disable MD001 -->
+
 #### Bootstrap the system
 
+<!-- markdownlint-enable MD001 -->
+
 - [ ] Complete the Apple welcome journey (with minimal setup)
-- [ ] Bootstrap the system (run `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Amheklerior/sysenv/main/bootstrap.sh)"`)
+- [ ] Bootstrap the system (run
+      `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Amheklerior/sysenv/main/bootstrap.sh)"`)
 - [ ] Disable SIP (enter recovery mode, run `csrutil disable`)
 - [ ] Apply system and applications settings (run `~/dev/personal/sysenv/load-prefs.sh`)
 - [ ] Check for issues during setup (run `~/dev/personal/sysenv/checkhealth.sh`)
@@ -21,7 +27,8 @@
 
 - [ ] Complete Raycast's welcome journey (no ext, replace emoji picker, open at login, grant full access)
 - [ ] Remove Spotlight shortcut (`⌘ + space` -> type "Keyboard shortcut" -> disable them)
-- [ ] Import Raycast settings (`⌘ + space` -> type "Import settings and data" -> select `~/dev/personal/sysenv/prefs/apps/raycast/*.rayconfig`)
+- [ ] Import Raycast settings (`⌘ + space` -> type "Import settings and data" -> select
+      `~/dev/personal/sysenv/prefs/apps/raycast/*.rayconfig`)
 
 #### Setup Mail
 

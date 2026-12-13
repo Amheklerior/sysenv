@@ -23,6 +23,14 @@
 - [ ] Setup Touch-ID (`⌘ + space` -> type "Touch ID") _if relevant_
 - [ ] Register payment cards and enable `hide-my-email` (`⌘ + space` -> type "Wallet and Apple Pay") _if relevant_
 
+#### Setup 1Password
+
+- [ ] Enable Touch ID unlock (`Settings` > `Security` > "Unlock using Touch ID")
+- [ ] Set auto-lock (`Settings` > `Security` > lock on sleep, and after 1 hour of inactivity)
+- [ ] Set SSH key approvals (`Settings` > `Developer` > ask approval for each new _application_, remember it until
+      1Password locks)
+- [ ] Sign in to the Heritage account, to use the `heritage-server` SSH key _if relevant_
+
 #### Setup Raycast
 
 - [ ] Complete Raycast's welcome journey (no ext, replace emoji picker, open at login, grant full access)

@@ -157,13 +157,16 @@ fi
 # DEPENDENCIES
 # ------------------------------------------------------------------------------
 # Installs the required CLI tools via Homebrew.
-#   - gh:     the official GitHub CLI, used for authentication and repo cloning.
-#   - gnupg:  GNU Privacy Guard, used for GPG key management.
-#   - stow:   symlink farm manager, used to link dotfiles into $HOME.
+#   - gh:         the official GitHub CLI, used for authentication and repo cloning.
+#   - gnupg:      GNU Privacy Guard, used for GPG key management.
+#   - stow:       symlink farm manager, used to link dotfiles into $HOME.
+#   - 1password:  password manager, holding the SSH keys and acting as SSH agent.
+#   - 1password-cli: the `op` CLI to interact with 1Password.
 # ------------------------------------------------------------------------------
 
 trace "Installing script dependencies..."
 brew install gh gnupg stow
+brew install --cask 1password 1password-cli
 
 # ------------------------------------------------------------------------------
 # GITHUB AUTHENTICATION
@@ -252,28 +255,52 @@ bash "$TARGET_DIR/gpg/setup.sh" || {
 success "GPG keys configured."
 
 # ------------------------------------------------------------------------------
-# SSH KEYS SETUP
+# SSH SETUP
+# ------------------------------------------------------------------------------
+# SSH private keys live only inside 1Password, which also acts as the SSH agent.
+# The setup script wires ssh to the agent (config, public keys, agent config and
+# socket symlinks), then a manual step is required: signing into 1Password and
+# enabling its SSH agent. The script waits until the agent serves the keys.
+#
 # ------------------------------------------------------------------------------
 
-log "Setting up SSH keys..."
-trace "You'll be prompted for the master GPG key passphrase..."
+log "Setting up SSH..."
 
-# setup ssh keys
+# wire ssh to the 1Password agent
 bash "$TARGET_DIR/ssh/setup.sh" || {
   error "SSH setup failed."
   exit 1
 }
 
+# wait for the 1Password SSH agent to serve keys
+# NOTE: `ssh-add -l` exits 0 when the agent lists keys, 1 when it's reachable but
+#   serves no keys, and 2 when it's not reachable at all.
+OP_AGENT_SOCK_LINK="$HOME/.config/1Password/ssh/agent.sock"
+
+until SSH_AUTH_SOCK="$OP_AGENT_SOCK_LINK" ssh-add -l &>/dev/null; do
+  warn "The 1Password SSH agent isn't serving any keys yet."
+  trace "Manual steps required:"
+  trace "   1. open 1Password and sign in to your personal account (and the work one, optionally)"
+  trace "   2. go to Settings → Developer, and enable 'Use the SSH agent'"
+  trace "   3. make sure 1Password is unlocked"
+  open -a "1Password" || true
+  read -r -p "Press Enter once done to check again (Ctrl+C to abort)..." </dev/tty
+done
+
+trace "1Password SSH agent is serving the following keys:"
+SSH_AUTH_SOCK="$OP_AGENT_SOCK_LINK" ssh-add -l
+
 # check ssh access
+trace "Checking GitHub SSH access (approve the 1Password prompt)..."
 gh_auth_output=$(ssh -T git@github.com 2>&1 || true)
 if ! echo "$gh_auth_output" | grep -q "successfully authenticated"; then
-  error "SSH connection to GitHub failed. Check your SSH keys and run again."
+  error "SSH connection to GitHub failed. Check the 1Password SSH agent and run again."
   exit 1
 else
   trace "SSH connection to GitHub verified."
 fi
 
-success "SSH keys configured."
+success "SSH configured."
 
 # ------------------------------------------------------------------------------
 # SWITCH REPO GIT PROTOCOL

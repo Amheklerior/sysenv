@@ -215,6 +215,28 @@ fi
 
 heading "SSH"
 
+# SSH private keys live only inside 1Password, which also acts as the SSH agent.
+# The ssh submodule holds the public keys, the host config and the agent config.
+ssh_repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ssh"
+ssh_agent_sock_link="$HOME/.config/1Password/ssh/agent.sock"
+ssh_agent_config="$HOME/.config/1Password/ssh/agent.toml"
+
+# keys that may legitimately be missing from the agent on some machines (e.g. the
+# Heritage 1Password account isn't signed in), only reported as warnings
+ssh_optional_keys=("heritage-server")
+
+# check that $1 is a symlink pointing to $2 (labelled $3 in the output)
+check_ssh_symlink() {
+  local link="$1" target="$2" label="$3"
+  if [[ ! -L "$link" ]]; then
+    fail "$label symlink not found — run: ${BLUE}ssh/setup.sh${RESET}"
+  elif [[ "$(readlink "$link")" != "$target" ]]; then
+    warn "$label ${PURPLE}→ $(readlink "$link")${RESET} ${GREY}(expected → $target)${RESET}"
+  else
+    ok "$label ${PURPLE}→ $target${RESET}"
+  fi
+}
+
 if [[ ! -d "$HOME/.ssh" ]]; then
   fail "${BLUE}~/.ssh${RESET} directory not found"
 else
@@ -225,44 +247,82 @@ else
     warn "${BLUE}~/.ssh${RESET} exists but has permissions $ssh_dir_perms ${GREY}(expected 700)${RESET}"
   fi
 
-  ssh_found_keys=0
-  for ssh_key in "$HOME"/.ssh/*; do
-    ssh_key_name=$(basename "$ssh_key")
-
-    [[ -f "$ssh_key" ]] || continue
-    [[ "$ssh_key_name" == *.pub ]] && continue
-    [[ "$ssh_key_name" == "config" ]] && continue
-    [[ "$ssh_key_name" == "known_hosts" ]] && continue
-
-    ssh_found_keys=$((ssh_found_keys + 1))
-
-    ssh_key_perms=$(stat -f "%OLp" "$ssh_key")
-    if [[ "$ssh_key_perms" == "600" ]]; then
-      ok "$ssh_key_name ${GREY}(permissions: 600)${RESET}"
-    else
-      warn "$ssh_key_name has permissions $ssh_key_perms ${GREY}(expected 600)${RESET}"
+  # private keys must not be on disk (detected by content, not by file name)
+  ssh_private_found=0
+  for ssh_file in "$HOME"/.ssh/*; do
+    [[ -f "$ssh_file" && ! -L "$ssh_file" ]] || continue
+    if head -n 1 "$ssh_file" 2>/dev/null | grep -q "PRIVATE KEY"; then
+      warn "Private key file found: ${BLUE}~/.ssh/$(basename "$ssh_file")${RESET} ${GREY}(should only live in 1Password)${RESET}"
+      ssh_private_found=1
     fi
+  done
+  [[ $ssh_private_found -eq 0 ]] && ok "No private key files in ${BLUE}~/.ssh${RESET}"
 
-    if [[ -f "${ssh_key}.pub" ]]; then
-      ssh_pub_perms=$(stat -f "%OLp" "${ssh_key}.pub")
-      if [[ "$ssh_pub_perms" == "644" ]]; then
-        ok "${ssh_key_name}.pub ${GREY}(permissions: 644)${RESET}"
-      else
-        warn "${ssh_key_name}.pub has permissions $ssh_pub_perms ${GREY}(expected 644)${RESET}"
-      fi
+  # public keys are in place and in sync with the repo
+  for ssh_repo_pub in "$ssh_repo_dir"/keys/*.pub; do
+    ssh_pub_name=$(basename "$ssh_repo_pub")
+    ssh_local_pub="$HOME/.ssh/$ssh_pub_name"
+
+    if [[ ! -f "$ssh_local_pub" ]]; then
+      fail "$ssh_pub_name not found in ${BLUE}~/.ssh${RESET} — run: ${BLUE}ssh/setup.sh${RESET}"
+    elif ! cmp -s "$ssh_repo_pub" "$ssh_local_pub"; then
+      warn "$ssh_pub_name differs from the repo copy — run: ${BLUE}ssh/setup.sh${RESET}"
     else
-      fail "No public key found for $ssh_key_name"
+      ssh_pub_perms=$(stat -f "%OLp" "$ssh_local_pub")
+      if [[ "$ssh_pub_perms" == "644" ]]; then
+        ok "$ssh_pub_name ${GREY}(permissions: 644)${RESET}"
+      else
+        warn "$ssh_pub_name has permissions $ssh_pub_perms ${GREY}(expected 644)${RESET}"
+      fi
     fi
   done
 
-  [[ $ssh_found_keys -eq 0 ]] && fail "No private key files found in ${BLUE}~/.ssh/${RESET}"
+  # config symlinks
+  check_ssh_symlink "$HOME/.ssh/config" "$ssh_repo_dir/hosts/config" "${BLUE}~/.ssh/config${RESET}"
+  check_ssh_symlink "$ssh_agent_config" "$ssh_repo_dir/agent/agent.toml" "${BLUE}1Password agent.toml${RESET}"
 
-  if [[ -L "$HOME/.ssh/config" ]]; then
-    ok "${BLUE}~/.ssh/config${RESET} ${PURPLE}→ $(readlink "$HOME/.ssh/config")${RESET}"
+  # 1Password agent socket
+  ssh_agent_sock_ok=0
+  if [[ ! -L "$ssh_agent_sock_link" ]]; then
+    fail "${BLUE}~/.config/1Password/ssh/agent.sock${RESET} symlink not found — run: ${BLUE}ssh/setup.sh${RESET}"
+  elif [[ ! -S "$ssh_agent_sock_link" ]]; then
+    fail "1Password agent socket not found — enable it in 1Password → Settings → Developer"
   else
-    fail "${BLUE}~/.ssh/config${RESET} symlink not found"
+    ok "${BLUE}~/.config/1Password/ssh/agent.sock${RESET} ${PURPLE}→ 1Password agent socket${RESET}"
+    ssh_agent_sock_ok=1
   fi
 
+  # the agent serves every key in the repo (matched by key material, not comment)
+  # NOTE: `ssh-add -L` exits 1 when the agent serves no keys, 2 when unreachable
+  ssh_agent_keys=$(SSH_AUTH_SOCK="$ssh_agent_sock_link" ssh-add -L 2>/dev/null)
+  ssh_agent_rc=$?
+  if [[ $ssh_agent_sock_ok -eq 0 ]]; then
+    info "Skipping agent keys check (no agent socket)"
+  elif [[ $ssh_agent_rc -eq 2 ]]; then
+    fail "1Password SSH agent not reachable — is 1Password running with the SSH agent enabled?"
+  else
+    for ssh_repo_pub in "$ssh_repo_dir"/keys/*.pub; do
+      ssh_key_name=$(basename "$ssh_repo_pub" .pub)
+      ssh_key_material=$(awk '{print $2}' "$ssh_repo_pub")
+
+      if grep -qF "$ssh_key_material" <<<"$ssh_agent_keys"; then
+        ok "Key ${BLUE}$ssh_key_name${RESET} served by the 1Password agent"
+      elif [[ " ${ssh_optional_keys[*]} " == *" $ssh_key_name "* ]]; then
+        warn "Key ${BLUE}$ssh_key_name${RESET} not served by the 1Password agent ${GREY}(optional: is its account signed in?)${RESET}"
+      else
+        fail "Key ${BLUE}$ssh_key_name${RESET} not served by the 1Password agent — check 1Password and agent.toml"
+      fi
+    done
+  fi
+
+  # shell tools (e.g. ssh-add) talk to the same agent
+  if [[ "${SSH_AUTH_SOCK:-}" == "$ssh_agent_sock_link" ]]; then
+    ok "SSH_AUTH_SOCK points to the 1Password agent"
+  else
+    warn "SSH_AUTH_SOCK is ${SSH_AUTH_SOCK:-unset} ${GREY}(expected $ssh_agent_sock_link)${RESET}"
+  fi
+
+  # NOTE: may trigger a 1Password approval prompt (BatchMode doesn't prevent it)
   ssh_test=$(ssh -T git@github.com -o ConnectTimeout=5 -o BatchMode=yes 2>&1 || true)
   if echo "$ssh_test" | grep -q "successfully authenticated"; then
     ok "GitHub SSH authentication works"

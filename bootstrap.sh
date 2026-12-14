@@ -50,7 +50,7 @@ ${BOLD}Usage:${RESET} $(basename "$0") [OPTIONS]
 Bootstrap a new macOS machine with the full development environment.
 
 ${BOLD}Options:${RESET}
-  ${BOLD}--use-local-repo${RESET}   Skip cloning/updating the repo and switching its remotes to SSH.
+  ${BOLD}--use-local-repo${RESET}   Skip cloning/updating the repo and its submodules.
                      Use this when the repository is already present at $TARGET_DIR.
   ${BOLD}-h, --help${RESET}         Show this help message and exit
 EOF
@@ -156,86 +156,123 @@ fi
 # ------------------------------------------------------------------------------
 # DEPENDENCIES
 # ------------------------------------------------------------------------------
-# Installs the required CLI tools via Homebrew.
-#   - gh:         the official GitHub CLI, used for authentication and repo cloning.
+# Installs the tools required by the bootstrap itself via Homebrew.
 #   - stow:       symlink farm manager, used to link dotfiles into $HOME.
 #   - 1password:  password manager, holding the SSH keys and acting as SSH agent.
 #   - 1password-cli: the `op` CLI to interact with 1Password.
 # ------------------------------------------------------------------------------
 
 trace "Installing script dependencies..."
-brew install gh stow
+brew install stow
 brew install --cask 1password 1password-cli
 
 # ------------------------------------------------------------------------------
-# GITHUB AUTHENTICATION
+# 1PASSWORD SSH AGENT
 # ------------------------------------------------------------------------------
-# Ensures the GitHub CLI is authenticated before attempting any repo operations.
-# If not yet authenticated, it launches an interactive flow to authenticate (via
-# browser or token). The script will exit if authentication fails or is cancelled,
-# since all subsequent steps depend on it.
+# SSH private keys live only inside 1Password, which also acts as the SSH agent.
+# The agent must be up before cloning, as the repo and its private submodules
+# are cloned over SSH. This requires a manual step: signing into 1Password and
+# enabling its SSH agent. The script waits until the agent serves the keys.
 #
-# Althouth the main sysenv repo is public (no auth needed), it contains private
-# repos as submodules (requiring Github auth).
+# WARN: no agent config (agent.toml) is installed yet at this point, so the agent
+#   only serves keys from the default vaults (Private/Personal, and Employee for
+#   business accounts). The `github-auth` key MUST live in the personal account's
+#   Private vault, or the clone below fails.
 #
-# WARN: make sure to choose HTTPS protocol since SSH keys are not yet set.
-#
+# NOTE: `ssh-add -l` exits 0 when the agent lists keys, 1 when it's reachable but
+#   serves no keys, and 2 when it's not reachable at all.
 # ------------------------------------------------------------------------------
 
-# authenticate my Github account
-if ! gh auth status &>/dev/null; then
-  log "GitHub authentication required..."
-  gh auth login
-  success "GitHub authenticated."
+# the real 1Password agent socket (the ssh setup later symlinks it to a
+# space-free path, referenced by the ssh config)
+OP_AGENT_SOCK="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+
+log "Checking the 1Password SSH agent..."
+
+until SSH_AUTH_SOCK="$OP_AGENT_SOCK" ssh-add -l &>/dev/null; do
+  warn "The 1Password SSH agent isn't serving any keys yet."
+  trace "Manual steps required:"
+  trace "   1. open 1Password and sign in to your personal account (and the work one, optionally)"
+  trace "   2. go to Settings → Developer, and enable 'Use the SSH agent'"
+  trace "   3. make sure 1Password is unlocked"
+  trace "   4. make sure the 'github-auth' key is in the personal account's Private vault"
+  open -a "1Password" || true
+  read -r -p "Press Enter once done to check again (Ctrl+C to abort)..." </dev/tty
+done
+
+trace "1Password SSH agent is serving the following keys:"
+SSH_AUTH_SOCK="$OP_AGENT_SOCK" ssh-add -l
+
+success "1Password SSH agent ready."
+
+# ------------------------------------------------------------------------------
+# PIN GITHUB SSH HOST KEYS
+# ------------------------------------------------------------------------------
+# Adds GitHub's official SSH host keys to known_hosts before the first SSH
+# connection, so ssh never asks to blindly trust an unknown host key. The keys
+# come from GitHub's public meta API over HTTPS (no authentication needed), and
+# are parsed with macOS's built-in `plutil` (no jq required).
+#
+# NOTE: `plutil -extract <array> raw` returns the number of items in the array.
+#
+# Docs: https://docs.github.com/en/rest/meta/meta#get-github-meta-information
+# ------------------------------------------------------------------------------
+
+mkdir -p "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+
+if ssh-keygen -F github.com &>/dev/null; then
+  trace "GitHub's SSH host keys already in ~/.ssh/known_hosts."
 else
-  trace "GitHub already authenticated."
+  GH_META="$(curl -fsSL https://api.github.com/meta)"
+  GH_HOST_KEYS_COUNT="$(plutil -extract ssh_keys raw -o - - <<<"$GH_META")"
+
+  if [[ ! "$GH_HOST_KEYS_COUNT" =~ ^[1-9][0-9]*$ ]]; then
+    error "Couldn't read GitHub's SSH host keys from its meta API."
+    exit 1
+  fi
+
+  for ((i = 0; i < GH_HOST_KEYS_COUNT; i++)); do
+    echo "github.com $(plutil -extract "ssh_keys.$i" raw -o - - <<<"$GH_META")" >>"$HOME/.ssh/known_hosts"
+  done
+
+  unset GH_META GH_HOST_KEYS_COUNT
+  trace "Added GitHub's SSH host keys to ~/.ssh/known_hosts."
 fi
 
 # ------------------------------------------------------------------------------
 # REPOSITORY SETUP
 # ------------------------------------------------------------------------------
 # Clones my development environment repo into the new machine, including its
-# submodules. In case the repo already exists, just update it with the latest
-# changes, making sure to also update its submodules.
+# submodules, over SSH. In case the repo already exists, just update it with the
+# latest changes, making sure to also update its submodules.
 #
-# NOTE: the -c url...insteadOf flag rewrites SSH URLs (git@github.com:) to HTTPS
-#   (https://github.com/) on the fly. This is necessary because submodule URLs are
-#   set in .gitmodules using SSH, which requires SSH keys that are not configured
-#   yet. The flag is temporary and does not persist to the git config.
-#
-# NOTE: GH_CRED_HELPER holds inline git credential helper, to force git use GitHub
-#   authentication credentials after login. I originally tried simply calling
-#   `gh auth setup-git` to temporarily configure a `.gitconfig` file with the
-#   credentials. In practice it was unreliable as the stored token was either
-#   not accessible yet or returned in an invalid format. GH_CRED_HELPER bypasses
-#   the credential store entirely by fetching the token directly from
-#   `gh auth token` at lookup time. Single quotes prevents premature evaluation
-#   of the token.
-#
+# NOTE: `bootstrap_git` runs git with an SSH setup that only applies to these
+#   commands, as the real ssh config (from the ssh submodule) isn't installed yet:
+#   - SSH_AUTH_SOCK points ssh to the real 1Password agent socket
+#   - `-F /dev/null` ignores any existing (possibly stale) ssh config
+#   - `StrictHostKeyChecking=yes` refuses any host key not pinned above
 # ------------------------------------------------------------------------------
+
+bootstrap_git() {
+  SSH_AUTH_SOCK="$OP_AGENT_SOCK" \
+    GIT_SSH_COMMAND="ssh -F /dev/null -o StrictHostKeyChecking=yes" \
+    git "$@"
+}
 
 if ((USE_LOCAL_REPO)); then
   trace "Using local repository (--use-local-repo); skipping clone/update."
 else
-  # cloning or updating dev env repo
   if [ ! -d "$TARGET_DIR" ]; then
     log "Cloning the 'sysenv' repository..."
     mkdir -p "$(dirname "$TARGET_DIR")"
-    git clone https://github.com/Amheklerior/sysenv.git "$TARGET_DIR"
+    bootstrap_git clone --recurse-submodules git@github.com:Amheklerior/sysenv.git "$TARGET_DIR"
   else
     log "Repo 'sysenv' already present. Updating..."
-    git -C "$TARGET_DIR" pull --ff-only
+    bootstrap_git -C "$TARGET_DIR" pull --ff-only
+    git -C "$TARGET_DIR" submodule sync --recursive
+    bootstrap_git -C "$TARGET_DIR" submodule update --init --recursive
   fi
-
-  GH_CRED_HELPER='!printf "username=x-access-token\npassword=$(gh auth token)\n"'
-
-  # clone/update repo submodules
-  git -C "$TARGET_DIR" \
-    -c "url.https://github.com/.insteadOf=git@github.com:" \
-    -c "credential.https://github.com.helper=${GH_CRED_HELPER}" \
-    submodule update --init --recursive
-
-  unset GH_CRED_HELPER
 
   success "Repository ready."
 fi
@@ -243,45 +280,17 @@ fi
 # ------------------------------------------------------------------------------
 # SSH SETUP
 # ------------------------------------------------------------------------------
-# SSH private keys live only inside 1Password, which also acts as the SSH agent.
-# The setup script wires ssh to the agent (config, public keys, agent config and
-# socket symlinks), then a manual step is required: signing into 1Password and
-# enabling its SSH agent. The script waits until the agent serves the keys.
-#
+# Wires ssh to the 1Password agent: host config, public keys, agent config (the
+# agent.toml, narrowing the served keys down to the listed ones), and the
+# space-free agent socket symlink. Then verifies GitHub access through it.
 # ------------------------------------------------------------------------------
 
 log "Setting up SSH..."
 
-# wire ssh to the 1Password agent
 bash "$TARGET_DIR/ssh/setup.sh" || {
   error "SSH setup failed."
   exit 1
 }
-
-# wait for the 1Password SSH agent to serve keys
-# NOTE: `ssh-add -l` exits 0 when the agent lists keys, 1 when it's reachable but
-#   serves no keys, and 2 when it's not reachable at all.
-OP_AGENT_SOCK_LINK="$HOME/.config/1Password/ssh/agent.sock"
-
-until SSH_AUTH_SOCK="$OP_AGENT_SOCK_LINK" ssh-add -l &>/dev/null; do
-  warn "The 1Password SSH agent isn't serving any keys yet."
-  trace "Manual steps required:"
-  trace "   1. open 1Password and sign in to your personal account (and the work one, optionally)"
-  trace "   2. go to Settings → Developer, and enable 'Use the SSH agent'"
-  trace "   3. make sure 1Password is unlocked"
-  open -a "1Password" || true
-  read -r -p "Press Enter once done to check again (Ctrl+C to abort)..." </dev/tty
-done
-
-trace "1Password SSH agent is serving the following keys:"
-SSH_AUTH_SOCK="$OP_AGENT_SOCK_LINK" ssh-add -l
-
-# trust GitHub's official SSH host keys, fetched over authenticated HTTPS, so
-# the first SSH connection doesn't ask to confirm an unknown host key
-if ! ssh-keygen -F github.com &>/dev/null; then
-  gh api meta --jq '.ssh_keys[]' | sed 's/^/github.com /' >>"$HOME/.ssh/known_hosts"
-  trace "Added GitHub's SSH host keys to ~/.ssh/known_hosts"
-fi
 
 # check ssh access
 trace "Checking GitHub SSH access (approve the 1Password prompt)..."
@@ -294,48 +303,6 @@ else
 fi
 
 success "SSH configured."
-
-# ------------------------------------------------------------------------------
-# SWITCH REPO GIT PROTOCOL
-# ------------------------------------------------------------------------------
-# Now that SSH keys are setup, switch git protocol from HTTPS to SSH for the
-# sysenv repo and all its submodules, so future git operations use SSH.
-#
-# NOTE: pushd/popd are used to move into the repo directory and back to where the
-#  execution was, allowing for cleaner git commands (avoiding the noisy -C opt).
-# ------------------------------------------------------------------------------
-
-if ((USE_LOCAL_REPO)); then
-  trace "Using local repository (--use-local-repo); skipping HTTPS→SSH protocol switch."
-else
-  log "Switching repository remotes to SSH protocol..."
-  SYSENV_SSH_URL="git@github.com:Amheklerior/sysenv.git"
-
-  pushd "$TARGET_DIR"
-
-  # switch parent repo remote to SSH
-  git remote set-url origin "$SYSENV_SSH_URL"
-
-  # update the .git/config submodule URLs with those specified in .gitmodules
-  git submodule sync --recursive
-
-  # switch each submodule's own remote to SSH
-  git submodule foreach --recursive '
-    ssh_url="$(git config --file "$toplevel/.gitmodules" "submodule.$name.url")"
-    git remote set-url origin "$ssh_url"
-  '
-
-  # verify all remotes are now using SSH
-  if git remote get-url origin | grep -q "^https://" ||
-    git submodule foreach --recursive 'git remote get-url origin' | grep -q "^https://"; then
-    error "The HTTPS->SSH protocol switch failed. One or more remotes are still using HTTPS protocol."
-    exit 1
-  else
-    success "All remotes switched from using HTTPS to using SSH."
-  fi
-
-  popd
-fi
 
 # ------------------------------------------------------------------------------
 # INSTALL PACKAGES

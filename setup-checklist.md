@@ -31,6 +31,11 @@
       1Password locks)
 - [ ] Sign in to the Heritage account, to use the `heritage-server` SSH key _if relevant_
 
+#### Setup GitHub CLI
+
+- [ ] Log in to GitHub (run `gh auth login --git-protocol ssh --skip-ssh-key`, SSH keys are already handled by
+      1Password)
+
 #### Setup Raycast
 
 - [ ] Complete Raycast's welcome journey (no ext, replace emoji picker, open at login, grant full access)

@@ -24,7 +24,9 @@ applications from the Brewfile, and symlinks my dotfiles.
 > [!NOTE]
 >
 > SSH private keys live only in 1Password. Bootstrap pauses once, asking to sign in to 1Password and enable its SSH
-> agent (Settings → Developer → "Use the SSH agent").
+> agent (Settings → Developer → "Use the SSH agent"). The repo and its submodules are then cloned over SSH, so the
+> `github-auth` key must live in the personal account's Private vault (the only one served before the agent config is
+> installed).
 
 Additionally, you can run the [`load-prefs`](./load-prefs.sh) script to set up system settings as well as some apps
 settings. It accepts flags to determine which prefs should be applied, run `load-prefs` with the `-h` or `--help` flag

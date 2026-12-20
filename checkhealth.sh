@@ -319,9 +319,9 @@ dotfiles_files=(
   ".zshenv"
   ".zshrc"
   ".config/starship.toml"
-  "dev/personal/.markdownlintrc"
-  "dev/personal/.prettierrc"
-  "dev/personal/mise.toml"
+  "personal/.markdownlintrc"
+  "personal/.prettierrc"
+  "personal/mise.toml"
 )
 
 dotfiles_dirs=(
@@ -353,7 +353,7 @@ done
 
 heading "mise tools"
 
-mise_dir="$HOME/dev/personal"
+mise_dir="$HOME/personal"
 
 if ! command -v mise &>/dev/null; then
   fail "mise not installed"
@@ -365,13 +365,13 @@ else
 
   outdated=$(jq -r '.[] | "\(.name) \(.current) → \(.latest)"' <<<"$mise_outdated")
   bumps=$(jq -r '.[] | select(.bump != null and .bump != .requested)
-    | "\(.name) \(.requested) → \(.bump) released — review it, then: mise -C ~/dev/personal upgrade --bump \(.name)"' <<<"$mise_bumps")
+    | "\(.name) \(.requested) → \(.bump) released — review it, then: mise -C ~/personal upgrade --bump \(.name)"' <<<"$mise_bumps")
 
   if [[ -z "$outdated" ]]; then
     ok "All mise tools up to date within their pinned versions"
   else
     while IFS= read -r tool; do
-      warn "$tool available — run: mise -C ~/dev/personal upgrade"
+      warn "$tool available — run: mise -C ~/personal upgrade"
     done <<<"$outdated"
   fi
 

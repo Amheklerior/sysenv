@@ -6,7 +6,7 @@
 #   -o pipefail   make pipelines fail if any command in them fails
 set -euo pipefail
 
-TARGET_DIR="$HOME/dev/personal/sysenv"
+TARGET_DIR="$HOME/personal/sysenv"
 
 # ------------------------------------------------------------------------------
 # COLORS & FORMATTING
@@ -460,9 +460,9 @@ DOTFILES_FILES=(
   ".zshenv"
   ".zshrc"
   ".config/starship.toml"
-  "dev/personal/.markdownlintrc"
-  "dev/personal/.prettierrc"
-  "dev/personal/mise.toml"
+  "personal/.markdownlintrc"
+  "personal/.prettierrc"
+  "personal/mise.toml"
 )
 
 # these are the dirs that will be symlinked as is with stow, so check these
@@ -497,13 +497,13 @@ done
 # Symlinks all dotfiles from the dotfiles submodule into $HOME using GNU Stow.
 # The `~/.config/` is ensured to exist as a real directory so stow descends
 # into it and symlinks its subdirectories individually, rather than symlinking
-# the entire `~/.config/` dir. Same goes for the `~/dev/personal/` dir.
+# the entire `~/.config/` dir. Same goes for the `~/personal/` dir.
 # ------------------------------------------------------------------------------
 
 log "Linking dotfiles..."
 
 mkdir -p "$HOME/.config"
-mkdir -p "$HOME/dev/personal"
+mkdir -p "$HOME/personal"
 
 stow -R -d "$TARGET_DIR/dotfiles" -t "$HOME" home
 

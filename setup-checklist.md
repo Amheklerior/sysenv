@@ -11,8 +11,8 @@
 - [ ] Bootstrap the system (run
       `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Amheklerior/sysenv/main/bootstrap.sh)"`)
 - [ ] Disable SIP (enter recovery mode, run `csrutil disable`)
-- [ ] Apply system and applications settings (run `~/dev/personal/sysenv/load-prefs.sh`)
-- [ ] Check for issues during setup (run `~/dev/personal/sysenv/checkhealth.sh`)
+- [ ] Apply system and applications settings (run `~/personal/sysenv/load-prefs.sh`)
+- [ ] Check for issues during setup (run `~/personal/sysenv/checkhealth.sh`)
 - [ ] Enable SIP (enter recovery mode, run `csrutil enable`)
 
 #### Setup System
@@ -40,7 +40,7 @@
 - [ ] Complete Raycast's welcome journey (no ext, replace emoji picker, open at login, grant full access)
 - [ ] Remove Spotlight shortcut (`⌘ + space` -> type "Keyboard shortcut" -> disable them)
 - [ ] Import Raycast settings (`⌘ + space` -> type "Import settings and data" -> select
-      `~/dev/personal/sysenv/prefs/apps/raycast/*.rayconfig`)
+      `~/personal/sysenv/prefs/apps/raycast/*.rayconfig`)
 
 #### Setup Mail
 

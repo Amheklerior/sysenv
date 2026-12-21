@@ -29,7 +29,7 @@
 - [ ] Set auto-lock (`Settings` > `Security` > lock on sleep, and after 1 hour of inactivity)
 - [ ] Set SSH key approvals (`Settings` > `Developer` > ask approval for each new _application_, remember it until
       1Password locks)
-- [ ] Sign in to the Heritage account, to use the `heritage-server` SSH key _if relevant_
+- [ ] Sign in to each job's 1Password account, if any, to use the job's SSH keys
 
 #### Setup GitHub CLI
 

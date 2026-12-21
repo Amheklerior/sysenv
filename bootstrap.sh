@@ -548,23 +548,14 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# WORK ENV SETUP
-# ------------------------------------------------------------------------------
-
-log "Setting up work environment..."
-trace "You'll be prompted to log in to the company npm registry..."
-
-bash "$TARGET_DIR/work/setup.sh" || {
-  error "Work environment setup failed."
-  exit 1
-}
-success "Work environment is configured."
-
-# ------------------------------------------------------------------------------
 # THE END
 # ------------------------------------------------------------------------------
 # ...and they lived happily ever after!
+#
+# NOTE: jobs aren't part of the bootstrap: each one lives in its own private
+#   repo, cloned into ~/work/<job>/sysenv and plugged in by its install.sh.
 # ------------------------------------------------------------------------------
 
 success "🤘 Bootstrap complete!"
 trace "Restart the system to apply all changes."
+trace "To set up a job: clone its repo into ~/work/<job>/sysenv, then run its install.sh"

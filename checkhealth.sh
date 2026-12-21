@@ -211,10 +211,6 @@ ssh_repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ssh"
 ssh_agent_sock_link="$HOME/.config/1Password/ssh/agent.sock"
 ssh_agent_config="$HOME/.config/1Password/ssh/agent.toml"
 
-# keys that may legitimately be missing from the agent on some machines (e.g. the
-# Heritage 1Password account isn't signed in), only reported as warnings
-ssh_optional_keys=("heritage-server")
-
 # check that $1 is a symlink pointing to $2 (labelled $3 in the output)
 check_ssh_symlink() {
   local link="$1" target="$2" label="$3"
@@ -308,7 +304,7 @@ else
 
       if grep -qF "$ssh_key_material" <<<"$ssh_agent_keys"; then
         ok "Key ${BLUE}$ssh_key_name${RESET} served by the 1Password agent"
-      elif [[ " ${ssh_optional_keys[*]} " == *" $ssh_key_name "* || "$ssh_repo_pub" == "$HOME/.config/work/"* ]]; then
+      elif [[ "$ssh_repo_pub" == "$HOME/.config/work/"* ]]; then
         warn "Key ${BLUE}$ssh_key_name${RESET} not served by the 1Password agent ${GREY}(optional: is its account signed in?)${RESET}"
       else
         fail "Key ${BLUE}$ssh_key_name${RESET} not served by the 1Password agent — check 1Password and agent.toml"

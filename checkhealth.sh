@@ -102,6 +102,20 @@ else
   fi
 fi
 
+# each installed job (~/.config/work/<job>) may bring its own Brewfile
+for job_brewfile in "$HOME"/.config/work/*/Brewfile; do
+  [[ -f "$job_brewfile" ]] || continue
+  job_name=$(basename "$(dirname "$job_brewfile")")
+  if brew bundle check --file="$job_brewfile" &>/dev/null; then
+    ok "All ${BLUE}$job_name${RESET} job packages installed"
+  else
+    fail "Some ${BLUE}$job_name${RESET} job packages are missing:"
+    brew bundle check --file="$job_brewfile" --verbose 2>&1 | grep "^→ " | while IFS= read -r pkg; do
+      echo "        $pkg"
+    done
+  fi
+done
+
 # ------------------------------------------------------------------------------
 # SHELL & PLUGINS
 # ------------------------------------------------------------------------------
@@ -255,7 +269,15 @@ else
 
   # config symlinks
   check_ssh_symlink "$HOME/.ssh/config" "$ssh_repo_dir/hosts/config" "${BLUE}~/.ssh/config${RESET}"
-  check_ssh_symlink "$ssh_agent_config" "$ssh_repo_dir/agent/agent.toml" "${BLUE}1Password agent.toml${RESET}"
+
+  # the agent config is generated from the base one plus each job's fragment
+  if [[ -L "$ssh_agent_config" || ! -f "$ssh_agent_config" ]]; then
+    fail "${BLUE}1Password agent.toml${RESET} not generated — run: ${BLUE}ssh/setup.sh${RESET}"
+  elif ! cmp -s <(bash "$ssh_repo_dir/setup.sh" --agent-config) "$ssh_agent_config"; then
+    warn "${BLUE}1Password agent.toml${RESET} is out of date — run: ${BLUE}ssh/setup.sh${RESET}"
+  else
+    ok "${BLUE}1Password agent.toml${RESET} up to date ${GREY}(base + installed jobs)${RESET}"
+  fi
 
   # 1Password agent socket
   ssh_agent_sock_ok=0
@@ -277,13 +299,16 @@ else
   elif [[ $ssh_agent_rc -eq 2 ]]; then
     fail "1Password SSH agent not reachable — is 1Password running with the SSH agent enabled?"
   else
-    for ssh_repo_pub in "$ssh_repo_dir"/keys/*.pub; do
+    # NOTE: job keys (from ~/.config/work/<job>) are always optional, as the job's
+    #   1Password account may legitimately be signed out
+    for ssh_repo_pub in "$ssh_repo_dir"/keys/*.pub "$HOME"/.config/work/*/ssh/keys/*.pub; do
+      [[ -f "$ssh_repo_pub" ]] || continue
       ssh_key_name=$(basename "$ssh_repo_pub" .pub)
       ssh_key_material=$(awk '{print $2}' "$ssh_repo_pub")
 
       if grep -qF "$ssh_key_material" <<<"$ssh_agent_keys"; then
         ok "Key ${BLUE}$ssh_key_name${RESET} served by the 1Password agent"
-      elif [[ " ${ssh_optional_keys[*]} " == *" $ssh_key_name "* ]]; then
+      elif [[ " ${ssh_optional_keys[*]} " == *" $ssh_key_name "* || "$ssh_repo_pub" == "$HOME/.config/work/"* ]]; then
         warn "Key ${BLUE}$ssh_key_name${RESET} not served by the 1Password agent ${GREY}(optional: is its account signed in?)${RESET}"
       else
         fail "Key ${BLUE}$ssh_key_name${RESET} not served by the 1Password agent — check 1Password and agent.toml"
@@ -306,6 +331,28 @@ else
     fail "GitHub SSH authentication failed — run: ssh -T git@github.com"
   fi
 fi
+
+# ------------------------------------------------------------------------------
+# WORK JOBS
+# ------------------------------------------------------------------------------
+# Each installed job is a ~/.config/work/<job> symlink to its job repo, set up by
+# the repo's own install.sh. The base picks up the job's files from there (zsh,
+# ssh, agent.toml fragment, Brewfile), so a dangling link silently drops them.
+# ------------------------------------------------------------------------------
+
+heading "Work Jobs"
+
+jobs_found=0
+for job_link in "$HOME"/.config/work/*; do
+  [[ -L "$job_link" ]] || continue
+  jobs_found=1
+  if [[ -d "$job_link" ]]; then
+    ok "Job ${BLUE}$(basename "$job_link")${RESET} ${PURPLE}→ $(readlink "$job_link")${RESET}"
+  else
+    fail "Job ${BLUE}$(basename "$job_link")${RESET} links to a missing dir ${GREY}($(readlink "$job_link"))${RESET} — re-run its install.sh, or its uninstall.sh"
+  fi
+done
+[[ $jobs_found -eq 0 ]] && info "No job installed ${GREY}(none linked in ~/.config/work)${RESET}"
 
 # ------------------------------------------------------------------------------
 # DOTFILES

@@ -162,6 +162,13 @@ else
   if gh auth status &>/dev/null; then
     gh_user=$(gh api user --jq '.login' 2>/dev/null || echo "unknown")
     ok "Authenticated as $gh_user"
+
+    gh_protocol=$(gh config get git_protocol -h github.com 2>/dev/null)
+    if [[ "$gh_protocol" == "ssh" ]]; then
+      ok "Git protocol for github.com is ${BLUE}ssh${RESET}"
+    else
+      fail "Git protocol for github.com is ${BLUE}${gh_protocol:-unset}${RESET} (expected ${BLUE}ssh${RESET}) — run: gh config set git_protocol ssh -h github.com"
+    fi
   else
     warn "Not authenticated — run: gh auth login"
   fi

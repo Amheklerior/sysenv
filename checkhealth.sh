@@ -395,6 +395,27 @@ for dotfile in "${dotfiles_files[@]}" "${dotfiles_dirs[@]}"; do
   fi
 done
 
+# git identity rules: no global identity, and the personal one applied by rule
+# (probed on this repo, which lives under ~/personal/ with a remote on my account)
+if [[ "$(git config --global --get user.useConfigOnly)" == "true" ]]; then
+  ok "Git refuses to commit without an identity ${GREY}(user.useConfigOnly)${RESET}"
+else
+  fail "Git may guess an identity from the hostname — set user.useConfigOnly in ~/.gitconfig"
+fi
+
+sysenv_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+expected_name=$(git config --file "$HOME/.config/git/identity.personal.gitconfig" --get user.name 2>/dev/null)
+IFS=$'\t' read -r applied_scope applied_name < <(git -C "$sysenv_dir" config --show-scope --get user.name 2>/dev/null)
+if [[ -z "$expected_name" ]]; then
+  fail "Personal git identity not found in ~/.config/git/identity.personal.gitconfig"
+elif [[ "${applied_name:-}" != "$expected_name" ]]; then
+  fail "Personal git identity not applied in ${BLUE}${sysenv_dir/#$HOME/\~}${RESET} ${GREY}(got: ${applied_name:-none})${RESET} — check the identity rules in ~/.gitconfig"
+elif [[ "$applied_scope" != "global" ]]; then
+  warn "Personal git identity applied in ${BLUE}${sysenv_dir/#$HOME/\~}${RESET} by a repo override, not by rule ${GREY}(run: git set-none)${RESET}"
+else
+  ok "Personal git identity ${BLUE}$expected_name${RESET} applied by rule"
+fi
+
 # ------------------------------------------------------------------------------
 # MISE TOOLS
 # ------------------------------------------------------------------------------

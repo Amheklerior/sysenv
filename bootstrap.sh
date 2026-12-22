@@ -266,7 +266,7 @@ else
   if [ ! -d "$TARGET_DIR" ]; then
     log "Cloning the 'sysenv' repository..."
     mkdir -p "$(dirname "$TARGET_DIR")"
-    bootstrap_git clone --recurse-submodules git@github.com:Amheklerior/sysenv.git "$TARGET_DIR"
+    bootstrap_git clone --recurse-submodules git@github.com:amheklerior/sysenv.git "$TARGET_DIR"
   else
     log "Repo 'sysenv' already present. Updating..."
     bootstrap_git -C "$TARGET_DIR" pull --ff-only

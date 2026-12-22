@@ -15,7 +15,7 @@ top of modular git submodules.
 ## Quick Start
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Amheklerior/sysenv/main/bootstrap.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amheklerior/sysenv/main/bootstrap.sh)"
 ```
 
 The [`bootstrap`](./bootstrap.sh) script installs Homebrew, wires SSH to the 1Password agent, installs all packages and

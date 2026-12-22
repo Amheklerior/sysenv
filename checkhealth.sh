@@ -344,6 +344,15 @@ for job_link in "$HOME"/.config/work/*; do
   jobs_found=1
   if [[ -d "$job_link" ]]; then
     ok "Job ${BLUE}$(basename "$job_link")${RESET} ${PURPLE}→ $(readlink "$job_link")${RESET}"
+    # the job's git config (e.g. its identity) must be registered for its repos
+    job=$(basename "$job_link")
+    if [[ -f "$job_link/git/config" ]]; then
+      if git config --file "$HOME/.config/work/jobs.gitconfig" --get "includeIf.gitdir:~/work/$job/repos/.path" &>/dev/null; then
+        ok "Job ${BLUE}$job${RESET} git config applied to ${PURPLE}~/work/$job/repos/${RESET}"
+      else
+        fail "Job ${BLUE}$job${RESET} git config not registered in ~/.config/work/jobs.gitconfig — re-run its install.sh"
+      fi
+    fi
   else
     fail "Job ${BLUE}$(basename "$job_link")${RESET} links to a missing dir ${GREY}($(readlink "$job_link"))${RESET} — re-run its install.sh, or its uninstall.sh"
   fi

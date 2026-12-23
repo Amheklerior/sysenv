@@ -97,13 +97,12 @@ else
   ok "${BLUE}~/.config/homebrew/Brewfile${RESET} ${PURPLE}→ $(readlink "$brewfile")${RESET}"
   info "Running brew bundle check (this may take a moment)..."
 
-  brew upgrade &>/dev/null && mas upgrade &>/dev/null
-
-  if brew bundle check --global &>/dev/null; then
+  # NOTE: --no-upgrade, or outdated packages would count as missing ones
+  if brew bundle check --global --no-upgrade &>/dev/null; then
     ok "All packages installed (Brewfile satisfied)"
   else
     fail "Some packages are missing:"
-    brew bundle check --global --verbose 2>&1 | grep "^→ " | while IFS= read -r pkg; do
+    brew bundle check --global --no-upgrade --verbose 2>&1 | grep "^→ " | while IFS= read -r pkg; do
       echo "        $pkg"
     done
   fi
@@ -113,15 +112,48 @@ fi
 for job_brewfile in "$HOME"/.config/work/*/Brewfile; do
   [[ -f "$job_brewfile" ]] || continue
   job_name=$(basename "$(dirname "$job_brewfile")")
-  if brew bundle check --file="$job_brewfile" &>/dev/null; then
+  if brew bundle check --file="$job_brewfile" --no-upgrade &>/dev/null; then
     ok "All ${BLUE}$job_name${RESET} job packages installed"
   else
     fail "Some ${BLUE}$job_name${RESET} job packages are missing:"
-    brew bundle check --file="$job_brewfile" --verbose 2>&1 | grep "^→ " | while IFS= read -r pkg; do
+    brew bundle check --file="$job_brewfile" --no-upgrade --verbose 2>&1 | grep "^→ " | while IFS= read -r pkg; do
       echo "        $pkg"
     done
   fi
 done
+
+# Report only, never upgrade: upgrades run install scripts and can replace
+# running apps, so they're meant to be reviewed and applied deliberately.
+# NOTE: brew only knows about new versions as of the last `brew update`.
+if command -v brew &>/dev/null; then
+  if ! brew_outdated=$(brew outdated --json=v2 2>/dev/null); then
+    warn "Could not check brew packages for updates"
+  else
+    outdated=$(jq -r '(.formulae + .casks)[]
+      | "\(.name) \(.installed_versions | last) → \(.current_version) available — review it, then run: brew upgrade \(.name)"' \
+      <<<"$brew_outdated")
+    if [[ -z "$outdated" ]]; then
+      ok "All brew packages up to date"
+    else
+      while IFS= read -r pkg; do
+        warn "$pkg"
+      done <<<"$outdated"
+    fi
+  fi
+fi
+
+# `mas outdated` lines look like: <id> <app name> (<installed> -> <latest>)
+if command -v mas &>/dev/null; then
+  if ! mas_outdated=$(mas outdated 2>/dev/null); then
+    warn "Could not check App Store apps for updates (signed out of the App Store?)"
+  elif [[ -z "$mas_outdated" ]]; then
+    ok "All App Store apps up to date"
+  else
+    while read -r app_id app_rest; do
+      [[ -n "$app_id" ]] && warn "${app_rest} available — review it, then run: mas upgrade $app_id"
+    done <<<"$mas_outdated"
+  fi
+fi
 
 # ------------------------------------------------------------------------------
 # SHELL & PLUGINS

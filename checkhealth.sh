@@ -765,60 +765,10 @@ check_default NSGlobalDomain NSDocumentSaveNewDocumentsToCloud "0" "iCloud: don'
 
 # ------------------------------------------------------------------------------
 
-csrutil status 2>/dev/null | grep -q "disabled" && sip_disabled=true || sip_disabled=false
-
-heading "Safari"
-
-if [[ "$sip_disabled" == false ]]; then
-  info "SIP is enabled — disable SIP to read this domain (reboot into Recovery, run: csrutil disable)"
-else
-  check_default com.apple.Safari BlockStoragePolicy "0" "Block storage policy = 0"
-  check_default com.apple.Safari WebKitStorageBlockingPolicy "2" "WebKit storage blocking = 2"
-  check_default com.apple.Safari WebKitPreferences.storageBlockingPolicy "2" "WebKit prefs storage blocking = 2"
-  check_default com.apple.Safari SuppressSearchSuggestions "1" "Search suggestions suppressed"
-  check_default com.apple.Safari ShowStandaloneTabBar "1" "Standalone tab bar shown"
-  check_default com.apple.Safari NeverUseBackgroundColorInToolbar "1" "No background color in toolbar"
-  check_default com.apple.Safari HideSuggestionsEmptyItemView "1" "Suggestions empty view hidden"
-  check_default com.apple.Safari HideStartPageRecentlyClosedTabsEmptyItemView "1" "Recently closed tabs empty view hidden"
-  check_default com.apple.Safari ReadingListSaveArticlesOfflineAutomatically "1" "Reading list saves offline"
-  check_default com.apple.Safari AutoOpenSafeDownloads "0" "Auto-open safe downloads disabled"
-  check_default com.apple.Safari WebKitPreferences.applePayCapabilityDisclosureAllowed "1" "Apple Pay disclosure allowed"
-  check_default com.apple.Safari CommandClickMakesTabs "1" "Cmd+click opens tabs"
-  check_default com.apple.Safari OpenNewTabsInFront "0" "New tabs open in background"
-fi
-
-# ------------------------------------------------------------------------------
-
 heading "Contacts"
 
-check_default NSGlobalDomain NSPersonNameDefaultShortNameEnabled "0" "Short name format disabled"
-check_default NSGlobalDomain NSPersonNameDefaultShortNameFormat "1" "Short name format = 1"
-
-# ------------------------------------------------------------------------------
-
-heading "Mail"
-
-if [[ "$sip_disabled" == false ]]; then
-  info "SIP is enabled — disable SIP to read this domain (reboot into Recovery, run: csrutil disable)"
-else
-  check_default com.apple.Mail IndexJunk "1" "Junk mail indexed"
-fi
-
-# ------------------------------------------------------------------------------
-
-heading "Notes"
-
-if [[ "$sip_disabled" == false ]]; then
-  info "SIP is enabled — disable SIP to read this domain (reboot into Recovery, run: csrutil disable)"
-else
-  check_default com.apple.Notes ICChecklistAutoSortEnabledDefaultsKey "0" "Checklist auto-sort disabled"
-fi
-
-# ------------------------------------------------------------------------------
-
-heading "Passwords"
-
-check_default com.apple.Passwords ShowServiceNamesInPasswords "0" "Service names hidden"
+check_default NSGlobalDomain NSPersonNameDefaultShortNameEnabled "1" "Short names enabled"
+check_default NSGlobalDomain NSPersonNameDefaultShortNameFormat "1" "Short name format: first name & last initial"
 
 # ------------------------------------------------------------------------------
 

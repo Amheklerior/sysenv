@@ -10,10 +10,10 @@
 - [ ] Complete the Apple welcome journey (with minimal setup)
 - [ ] Bootstrap the system (run
       `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amheklerior/sysenv/main/bootstrap.sh)"`)
-- [ ] Disable SIP (enter recovery mode, run `csrutil disable`)
 - [ ] Apply system and applications settings (run `~/personal/sysenv/load-prefs.sh`)
+- [ ] Apply Apple apps settings by hand (Safari, Mail, Notes, Passwords, ... see
+      [`prefs/system/macos/INSTALL.md`](prefs/system/macos/INSTALL.md#apple-apps-preferences))
 - [ ] Check for issues during setup (run `~/personal/sysenv/checkhealth.sh`)
-- [ ] Enable SIP (enter recovery mode, run `csrutil enable`)
 
 #### Setup System
 

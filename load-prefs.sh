@@ -53,15 +53,12 @@ Apply macOS system and application preferences.
 
 ${BOLD}Options:${RESET}
   ${BOLD}--skip-osx${RESET}     Skip macOS system preferences
-  ${BOLD}--skip-apple${RESET}   Skip Apple apps preferences (Safari, Mail, Notes, etc.)
-                    ${GREY}Note: requires SIP disabled regardless of this flag${RESET}
   ${BOLD}--skip-apps${RESET}    Skip third-party apps preferences (Alt-Tab, KeyClu, HiddenBar, VSCode)
   ${BOLD}-h, --help${RESET}     Show this help message and exit
 EOF
 }
 
 SKIP_OSX_PREFS=0
-SKIP_APPLE_APPS_PREFS=0
 SKIP_THIRD_PARTY_APPS_PREFS=0
 
 while [[ $# -gt 0 ]]; do
@@ -72,10 +69,6 @@ while [[ $# -gt 0 ]]; do
     ;;
   --skip-osx)
     SKIP_OSX_PREFS=1
-    shift
-    ;;
-  --skip-apple)
-    SKIP_APPLE_APPS_PREFS=1
     shift
     ;;
   --skip-apps)
@@ -90,7 +83,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 readonly SKIP_OSX_PREFS
-readonly SKIP_APPLE_APPS_PREFS
 readonly SKIP_THIRD_PARTY_APPS_PREFS
 
 # ------------------------------------------------------------------------------
@@ -98,13 +90,9 @@ readonly SKIP_THIRD_PARTY_APPS_PREFS
 # ------------------------------------------------------------------------------
 # Applies macOS system's and applications' preferences.
 #
-# NOTE: Apple apps preferences (Safari, Mail, Notes, etc.) require SIP (System Integrity
-# Protection) to be disabled first. In case SIP is enabled, they are skipped
-# regardless of the --skip flag.
-#
 # ------------------------------------------------------------------------------
 
-if ((SKIP_OSX_PREFS)) && ((SKIP_APPLE_APPS_PREFS)) && ((SKIP_THIRD_PARTY_APPS_PREFS)); then
+if ((SKIP_OSX_PREFS)) && ((SKIP_THIRD_PARTY_APPS_PREFS)); then
   error "All --skip flags are set. There is nothing to apply. Remove at least one flag to proceed."
   echo ""
   usage
@@ -117,18 +105,6 @@ if ((!SKIP_OSX_PREFS)); then
   bash "$PREFS_DIR/system/macos/osx-prefs.sh" &&
     success "System preferences have been applied." ||
     error "Failed to apply system preferences."
-fi
-
-# setup Apple apps prefs
-if ((!SKIP_APPLE_APPS_PREFS)); then
-  if csrutil status | grep -q "enabled"; then
-    warn "SIP is enabled. Apple apps preferences require SIP to be disabled — skipping."
-  else
-    log "Applying Apple apps preferences..."
-    bash "$PREFS_DIR/system/macos/apple-apps.sh" &&
-      success "Apple apps preferences have been applied." ||
-      error "Failed to apply Apple apps preferences."
-  fi
 fi
 
 # setup third-party apps preferences

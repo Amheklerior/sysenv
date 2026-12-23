@@ -64,6 +64,13 @@ else
   fail "Not Apple Silicon — detected: $(uname -m)"
 fi
 
+# SIP must stay on: nothing in this setup needs it disabled
+if csrutil status 2>/dev/null | grep -q "status: enabled\.$"; then
+  ok "System Integrity Protection enabled"
+else
+  fail "System Integrity Protection not (fully) enabled — reboot into Recovery and run: csrutil enable"
+fi
+
 # ------------------------------------------------------------------------------
 # HOMEBREW
 # ------------------------------------------------------------------------------

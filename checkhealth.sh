@@ -125,8 +125,10 @@ done
 # Report only, never upgrade: upgrades run install scripts and can replace
 # running apps, so they're meant to be reviewed and applied deliberately.
 # NOTE: brew only knows about new versions as of the last `brew update`.
+# NOTE: --greedy-auto-updates includes the casks that update themselves, as some
+#   of them (e.g. AltTab, KeyClu) have their own updater disabled in favor of brew.
 if command -v brew &>/dev/null; then
-  if ! brew_outdated=$(brew outdated --json=v2 2>/dev/null); then
+  if ! brew_outdated=$(brew outdated --json=v2 --greedy-auto-updates 2>/dev/null); then
     warn "Could not check brew packages for updates"
   else
     outdated=$(jq -r '(.formulae + .casks)[]

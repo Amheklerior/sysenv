@@ -770,7 +770,6 @@ check_default com.apple.frameworks.diskimages auto-open-ro-root "1" "Finder: aut
 check_default com.apple.frameworks.diskimages auto-open-rw-root "1" "Finder: auto-open read-write disk images"
 check_default com.apple.finder OpenWindowForNewRemovableDisk "1" "Finder: auto-open new removable disk"
 check_default com.apple.finder DisableAllAnimations "1" "Finder: animations disabled"
-check_default com.apple.NetworkBrowser BrowseAllInterfaces "1" "Network: browse all interfaces"
 
 # Screensaver
 check_default com.apple.screensaver idleTime "300" "Screensaver: idle time = 300s"

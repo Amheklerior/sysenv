@@ -375,12 +375,10 @@ success "User tools dirs ready."
 # ------------------------------------------------------------------------------
 # SETUP SHELL
 # ------------------------------------------------------------------------------
-# Configures Zsh (Homebrew-managed) as the default shell, and updates the
-# /var/select/sh symlink so that `sh` resolves to zsh system-wide.
+# Configures Zsh (Homebrew-managed) as the default shell.
 #
-# NOTE: the /var/select/sh symlink intentionally points to Apple's system zsh
-#   (/bin/zsh), not Homebrew's. This is because that symlink is resolved at early
-#   boot before Homebrew paths are available.
+# NOTE: `sh` is left as macOS ships it (/var/select/sh -> bash, in POSIX mode),
+#   so system and third-party scripts keep the semantics they expect.
 #
 # ------------------------------------------------------------------------------
 
@@ -396,12 +394,6 @@ fi
 if ! [ "$SHELL" = "$(brew --prefix)/bin/zsh" ]; then
   trace "setting ZSH as the default login shell"
   chsh -s "$(brew --prefix)/bin/zsh"
-fi
-
-# update `sh` symlink to point to zsh instead of bash
-if ! sh --version | grep -q zsh; then
-  trace "switch the '/var/select/sh' symlink to '/bin/zsh' over '/bin/bash'"
-  sudo ln -sfv /bin/zsh /var/select/sh
 fi
 
 success "Zsh configured as the default shell."

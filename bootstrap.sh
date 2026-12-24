@@ -407,41 +407,6 @@ fi
 success "Zsh configured as the default shell."
 
 # ------------------------------------------------------------------------------
-# INSTALL ZSH PLUGINS
-# ------------------------------------------------------------------------------
-# Installs third-party Zsh plugins that are sourced by .zshrc but not managed
-# by Homebrew. Plugins are cloned into ~/.config/plugins/ (matching the
-# SHELL_PLUGINS path defined in .zshenv).
-#
-# Plugins to install are listed in the PLUGINS array below:
-#   - fzf-tab: replaces zsh's default completion menu with fzf-powered fuzzy search
-#
-# NOTE: --depth 1 fetches only the latest commit, skipping full history since
-#   we only need the working tree of a third-party plugin, not its git history.
-#
-# ------------------------------------------------------------------------------
-
-log "Installing Zsh plugins..."
-
-PLUGINS=(
-  "Aloxaf/fzf-tab"
-)
-
-ZSH_PLUGINS_DIR="$HOME/.config/plugins"
-mkdir -p "$ZSH_PLUGINS_DIR"
-
-for plugin in "${PLUGINS[@]}"; do
-  repo="$(basename "$plugin")"
-  if [ ! -d "$ZSH_PLUGINS_DIR/$repo" ]; then
-    git clone --depth 1 "https://github.com/${plugin}.git" "$ZSH_PLUGINS_DIR/$repo"
-  else
-    trace "Repo $plugin already present."
-  fi
-done
-
-success "Zsh plugins installed."
-
-# ------------------------------------------------------------------------------
 # BACKUP PRE-EXISTING DOTFILES
 # ------------------------------------------------------------------------------
 # Before symlinking, check for any pre-existing files or directories at the

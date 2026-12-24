@@ -156,10 +156,10 @@ if command -v mas &>/dev/null; then
 fi
 
 # ------------------------------------------------------------------------------
-# SHELL & PLUGINS
+# SHELL
 # ------------------------------------------------------------------------------
 
-heading "Shell setup and plugins"
+heading "Shell setup"
 
 brew_zsh="$(brew --prefix 2>/dev/null)/bin/zsh"
 
@@ -179,12 +179,6 @@ else
   else
     fail "Default login shell is ${BLUE}$SHELL${RESET} (expected ${BLUE}$brew_zsh${RESET})"
   fi
-fi
-
-if [[ -d "$HOME/.config/plugins/fzf-tab" ]]; then
-  ok "fzf-tab installed at ${BLUE}~/.config/plugins/fzf-tab${RESET}"
-else
-  fail "fzf-tab not found at ${BLUE}~/.config/plugins/fzf-tab${RESET}"
 fi
 
 # ------------------------------------------------------------------------------

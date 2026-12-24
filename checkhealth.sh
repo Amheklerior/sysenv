@@ -605,10 +605,12 @@ else
 fi
 
 # Software updates
-check_default /Library/Preferences/com.apple.SoftwareUpdates AutomaticCheckEnabled "1" "Updates: automatic check enabled"
-check_default /Library/Preferences/com.apple.SoftwareUpdates AutomaticDownload "1" "Updates: automatic download enabled"
-check_default /Library/Preferences/com.apple.SoftwareUpdates ConfigDataInstall "1" "Updates: config data install enabled"
-check_default /Library/Preferences/com.apple.SoftwareUpdates CriticalUpdateInstall "1" "Updates: critical update install enabled"
+check_default /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled "1" "Updates: automatic check enabled"
+check_default /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload "1" "Updates: automatic download enabled"
+check_default /Library/Preferences/com.apple.SoftwareUpdate ConfigDataInstall "1" "Updates: config data install enabled"
+check_default /Library/Preferences/com.apple.SoftwareUpdate CriticalUpdateInstall "1" "Updates: critical update install enabled"
+check_default /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates "1" "Updates: macOS updates installed automatically"
+check_default /Library/Preferences/com.apple.commerce AutoUpdate "0" "Updates: App Store apps not updated automatically"
 
 # Locale
 check_default NSGlobalDomain AppleLocale "en_IT" "Locale: en_IT"

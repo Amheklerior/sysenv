@@ -112,7 +112,6 @@ success "Running on a MacOS system with Apple Silicon architecture!"
 log "Requesting sudo credentials..."
 trace "The bootstrap script requires sudo privileges for things like:"
 trace "   - installing homebrew and some applications"
-trace "   - setup zsh as the default shell"
 trace "   - setup broad system preferences"
 trace "   - etc..."
 
@@ -370,32 +369,6 @@ mkdir -p "$HOME/.local/bin"
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions"
 
 success "User tools dirs ready."
-
-# ------------------------------------------------------------------------------
-# SETUP SHELL
-# ------------------------------------------------------------------------------
-# Configures Zsh (Homebrew-managed) as the default shell.
-#
-# NOTE: `sh` is left as macOS ships it (/var/select/sh -> bash, in POSIX mode),
-#   so system and third-party scripts keep the semantics they expect.
-#
-# ------------------------------------------------------------------------------
-
-log "Configuring Zsh as the default shell..."
-
-# set ZSH as the default system shell
-if ! grep -Fxq "$(brew --prefix)/bin/zsh" /etc/shells; then
-  trace "setting ZSH as the default system shell"
-  echo "$(brew --prefix)/bin/zsh" | sudo tee -a /etc/shells >/dev/null
-fi
-
-# set ZSH as the default login shell
-if ! [ "$SHELL" = "$(brew --prefix)/bin/zsh" ]; then
-  trace "setting ZSH as the default login shell"
-  chsh -s "$(brew --prefix)/bin/zsh"
-fi
-
-success "Zsh configured as the default shell."
 
 # ------------------------------------------------------------------------------
 # BACKUP PRE-EXISTING DOTFILES

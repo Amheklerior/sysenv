@@ -163,24 +163,13 @@ fi
 
 heading "Shell setup"
 
-brew_zsh="$(brew --prefix 2>/dev/null)/bin/zsh"
+# NOTE: read from the user record, as `$SHELL` stays stale until the next login
+login_shell="$(dscl . -read "$HOME" UserShell 2>/dev/null | awk '{print $2}')"
 
-if [[ ! -f "$brew_zsh" ]]; then
-  fail "Homebrew zsh not found at ${BLUE}$brew_zsh${RESET}"
+if [[ "$login_shell" == "/bin/zsh" ]]; then
+  ok "Login shell is ${BLUE}/bin/zsh${RESET}"
 else
-  ok "Homebrew zsh found at ${BLUE}$brew_zsh${RESET}"
-
-  if grep -Fxq "$brew_zsh" /etc/shells 2>/dev/null; then
-    ok "${BLUE}$brew_zsh${RESET} is in ${BLUE}/etc/shells${RESET}"
-  else
-    fail "${BLUE}$brew_zsh${RESET} is not in ${BLUE}/etc/shells${RESET}"
-  fi
-
-  if [[ "$SHELL" == "$brew_zsh" ]]; then
-    ok "Default login shell is ${BLUE}$brew_zsh${RESET}"
-  else
-    fail "Default login shell is ${BLUE}$SHELL${RESET} (expected ${BLUE}$brew_zsh${RESET})"
-  fi
+  fail "Login shell is ${BLUE}${login_shell:-unknown}${RESET} (expected ${BLUE}/bin/zsh${RESET}) — run: chsh -s /bin/zsh"
 fi
 
 # ------------------------------------------------------------------------------

@@ -113,7 +113,6 @@ log "Requesting sudo credentials..."
 trace "The bootstrap script requires sudo privileges for things like:"
 trace "   - installing homebrew and some applications"
 trace "   - setup zsh as the default shell"
-trace "   - setup touch-id for sudo access"
 trace "   - setup broad system preferences"
 trace "   - etc..."
 
@@ -463,44 +462,6 @@ mkdir -p "$HOME/personal"
 stow -R -d "$TARGET_DIR/dotfiles" -t "$HOME" home
 
 success "Dotfiles linked."
-
-# ------------------------------------------------------------------------------
-# TOUCH ID SUDO SETUP
-# ------------------------------------------------------------------------------
-# Enables Touch ID for sudo authentication. Uses /etc/pam.d/sudo_local, which is
-# included by macOS and survives system updates (unlike /etc/pam.d/sudo).
-#
-# NOTE: only enable it on systems where Touch ID hardware is present, silently
-#   skip on machines without it (e.g. Mac mini with a third-party keyboard).
-#
-# ------------------------------------------------------------------------------
-
-PAM_TID_LINE="auth       sufficient     pam_tid.so"
-SUDO_LOCAL="/etc/pam.d/sudo_local"
-
-if hidutil list 2>/dev/null | grep -qi "Apple Internal Keyboard"; then
-  log "Enabling Touch ID for sudo..."
-
-  # create the `sudo_local` file if doesn't exist (use the template if present)
-  if [ ! -f "$SUDO_LOCAL" ] && [ -f "${SUDO_LOCAL}.template" ]; then
-    trace "$SUDO_LOCAL file not found. Creating it from template..."
-    sudo cp "${SUDO_LOCAL}.template" "$SUDO_LOCAL"
-  elif [ ! -f "$SUDO_LOCAL" ]; then
-    trace "$SUDO_LOCAL file not found. Creating it from scratch..."
-    sudo touch "$SUDO_LOCAL"
-  fi
-
-  # add touch-id authorization for sudo rights
-  if ! grep -qF "$PAM_TID_LINE" "$SUDO_LOCAL"; then
-    echo "$PAM_TID_LINE" | sudo tee -a "$SUDO_LOCAL" >/dev/null
-  else
-    trace "Touch ID already enabled for sudo."
-  fi
-
-  success "Touch ID for sudo enabled."
-else
-  warn "Touch ID hardware not detected, skipping."
-fi
 
 # ------------------------------------------------------------------------------
 # THE END

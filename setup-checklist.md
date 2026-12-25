@@ -21,6 +21,7 @@
 - [ ] Connect personal and work accounts (`⌘ + space` -> type "Internet Accounts")
 - [ ] Enable FileVault disk encryption and save its recovery key (`⌘ + space` -> type "Privacy")
 - [ ] Setup Touch-ID (`⌘ + space` -> type "Touch ID") _if relevant_
+- [ ] Enable Touch ID for sudo (run `~/personal/sysenv/prefs/system/macos/touchid-sudo.sh`) _if relevant_
 - [ ] Register payment cards and enable `hide-my-email` (`⌘ + space` -> type "Wallet and Apple Pay") _if relevant_
 
 #### Setup 1Password

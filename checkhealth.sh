@@ -555,17 +555,19 @@ fi
 
 heading "Touch ID for sudo"
 
-if ! hidutil list 2>/dev/null | grep -qi "Apple Internal Keyboard"; then
+# NOTE: `grep >/dev/null` rather than `grep -q`: with pipefail, `-q` exits on the
+#   first match and `hidutil` dies of SIGPIPE, which fails the whole pipeline.
+if ! hidutil list 2>/dev/null | grep -i "Apple Internal Keyboard" >/dev/null; then
   info "Apple keyboard not detected — Touch ID check skipped"
 else
   sudo_local="/etc/pam.d/sudo_local"
 
   if [[ ! -f "$sudo_local" ]]; then
-    fail "${BLUE}$sudo_local${RESET} not found"
-  elif grep -qF "pam_tid.so" "$sudo_local"; then
+    warn "Touch ID not enabled for sudo: ${BLUE}$sudo_local${RESET} not found (run prefs/system/macos/touchid-sudo.sh)"
+  elif grep -qE '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so' "$sudo_local"; then
     ok "Touch ID enabled for sudo (${BLUE}$sudo_local${RESET})"
   else
-    fail "Touch ID not configured in ${BLUE}$sudo_local${RESET}"
+    warn "Touch ID not enabled for sudo (run prefs/system/macos/touchid-sudo.sh)"
   fi
 fi
 

@@ -40,8 +40,11 @@
 
 - [ ] Complete Raycast's welcome journey (no ext, replace emoji picker, open at login, grant full access)
 - [ ] Remove Spotlight shortcut (`⌘ + space` -> type "Keyboard shortcut" -> disable them)
-- [ ] Import Raycast settings (`⌘ + space` -> type "Import settings and data" -> select
-      `~/personal/sysenv/prefs/apps/raycast/*.rayconfig`)
+- [ ] Download the Raycast settings export from 1Password (run
+      `op document get raycast-settings-export --vault Private --out-file ~/Downloads/raycast.rayconfig`)
+- [ ] Import Raycast settings (`⌘ + space` -> type "Import settings and data" -> select the downloaded file, and enter
+      the `export passphrase` from the same 1Password document)
+- [ ] Delete the downloaded export (run `rm ~/Downloads/raycast.rayconfig`)
 
 #### Setup Mail
 

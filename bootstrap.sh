@@ -103,30 +103,6 @@ fi
 success "Running on a MacOS system with Apple Silicon architecture!"
 
 # ------------------------------------------------------------------------------
-# SUDO AUTHENTICATION
-# ------------------------------------------------------------------------------
-# Prompt for sudo credentials upfront and keep the session alive for the entire
-# duration of the script, so subsequent sudo calls never prompt mid-run.
-# ------------------------------------------------------------------------------
-
-log "Requesting sudo credentials..."
-trace "The bootstrap script requires sudo privileges for things like:"
-trace "   - installing homebrew and some applications"
-trace "   - setup broad system preferences"
-trace "   - etc..."
-
-sudo -v
-while true; do
-  sudo -n true
-  sleep 60
-  kill -0 "$$" || exit
-done 2>/dev/null &
-
-# kill background process immediately when main script exits
-SUDO_KEEPALIVE_PID=$!
-trap 'kill "$SUDO_KEEPALIVE_PID" 2>/dev/null' EXIT
-
-# ------------------------------------------------------------------------------
 # HOMEBREW
 # ------------------------------------------------------------------------------
 # Homebrew is the package manager used to install any other dependency and tool.

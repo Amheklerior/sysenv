@@ -525,6 +525,12 @@ for dir in "$user_bin_dir" "$user_comp_dir"; do
 done
 
 # ------------------------------------------------------------------------------
+# VSCODE
+# ------------------------------------------------------------------------------
+# The live settings.json must be a real file (not a symlink) holding every
+# setting from the repo's prefs/apps/vscode/settings.json, as applied by
+# load-prefs.sh. Extra live settings are fine.
+# ------------------------------------------------------------------------------
 
 heading "VSCode"
 

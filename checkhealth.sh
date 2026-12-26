@@ -510,6 +510,20 @@ else
   fail "$user_bin_dir is not on PATH (see USER TOOLS in .zshenv)"
 fi
 
+# NOTE: tools are linked from their repos, so moving a repo leaves dangling
+#   links behind (and zsh drops a dangling completion silently).
+for dir in "$user_bin_dir" "$user_comp_dir"; do
+  [[ -d "$dir" ]] || continue
+  broken="$(find "$dir" -maxdepth 1 -type l ! -exec test -e {} \; -print)"
+  if [[ -z "$broken" ]]; then
+    ok "No broken links in $dir"
+  else
+    while IFS= read -r link; do
+      warn "Broken link ${BLUE}$link${RESET} -> $(readlink "$link") (re-link it to its repo, or remove it)"
+    done <<<"$broken"
+  fi
+done
+
 # ------------------------------------------------------------------------------
 
 heading "VSCode"

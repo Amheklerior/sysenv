@@ -465,7 +465,7 @@ elif ! mise_outdated=$(mise -C "$mise_dir" outdated --json 2>/dev/null) ||
   ! mise_bumps=$(mise -C "$mise_dir" outdated --bump --json 2>/dev/null); then
   warn "Could not check mise tools for updates (offline?)"
 else
-  ok "mise $(mise --version | awk '{print $1}') installed"
+  ok "mise $(mise --version 2>/dev/null | awk '{print $1}') installed"
 
   outdated=$(jq -r '.[] | "\(.name) \(.current) → \(.latest)"' <<<"$mise_outdated")
   bumps=$(jq -r '.[] | select(.bump != null and .bump != .requested)
